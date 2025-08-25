@@ -3,9 +3,29 @@
 # Bash completion for Ollama CLI
 # by @ehrlz https://github.com/ehrlz
 
+# Load bash-completion if available
+if [[ -f /usr/share/bash-completion/bash_completion ]]; then
+    . /usr/share/bash-completion/bash_completion
+elif [[ -f /etc/bash_completion ]]; then
+    . /etc/bash_completion
+elif [[ -f /opt/homebrew/etc/bash_completion ]]; then
+    . /opt/homebrew/etc/bash_completion
+fi
+
 _ollama_complete() {
     local cur prev words cword
-    _init_completion -n : || return
+    
+    # Initialize completion variables
+    if command -v _init_completion >/dev/null 2>&1; then
+        _init_completion -n : || return
+    else
+        # Fallback initialization if _init_completion is not available
+        COMPREPLY=()
+        cur="${COMP_WORDS[COMP_CWORD]}"
+        prev="${COMP_WORDS[COMP_CWORD-1]}"
+        words=("${COMP_WORDS[@]}")
+        cword="$COMP_CWORD"
+    fi
 
     # Check if we're in a help context
     local help_context=false
@@ -30,7 +50,10 @@ _ollama_complete() {
             # Get list of local models
             local models=$(ollama list 2>/dev/null | awk 'NR>1 {print $1}')
             COMPREPLY=($(compgen -W "$models" -- "$cur"))
-            __ltrim_colon_completions "$cur"                         # <---- IMPORTANT: colon remover to handle properly model names
+            # Use __ltrim_colon_completions if available, otherwise skip
+            if command -v __ltrim_colon_completions >/dev/null 2>&1; then
+                __ltrim_colon_completions "$cur"
+            fi
             return 0
             ;;
         'cp')
@@ -40,7 +63,9 @@ _ollama_complete() {
                 # Get list of local models for SOURCE
                 local models=$(ollama list 2>/dev/null | awk 'NR>1 {print $1}')
                 COMPREPLY=($(compgen -W "$models" -- "$cur"))
-                __ltrim_colon_completions "$cur"
+                if command -v __ltrim_colon_completions >/dev/null 2>&1; then
+                    __ltrim_colon_completions "$cur"
+                fi
                 return 0
             fi
             # If we're completing the DESTINATION, return empty to allow free text input
@@ -63,7 +88,12 @@ _ollama_complete() {
             ;;
         '-f')
             # Provide file completion for Modelfiles
-            _filedir
+            if command -v _filedir >/dev/null 2>&1; then
+                _filedir
+            else
+                # Fallback file completion
+                COMPREPLY=($(compgen -f -- "$cur"))
+            fi
             return 0
             ;;
         'stop')
