@@ -22,8 +22,13 @@ _ollama_complete() {
     case $prev in
         'ollama')
             # Get commands dynamically from ollama -h
-            local commands=$(ollama -h 2>/dev/null | sed -n '/^Available Commands:/,/^$/p' | grep -v "^Available Commands:" | grep -v "^$" | awk '{print $1}')
+            local commands=$(ollama -h 2>/dev/null | sed -n '/^Available Commands:/,/^$/p' | grep -v -e "^Available Commands:" -e "^$" | awk '{print $1}')
             COMPREPLY=($(compgen -W "$commands" -- "$cur"))
+            return 0
+            ;;
+        'launch')
+            local integrations=$(ollama launch -h | sed -n '/^Supported integrations:/,/^$/p' | grep -v -e '^Supported integrations:' -e '^$' | awk '{print $1}')
+            COMPREPLY=($(compgen -W "$integrations" -- "$cur"))
             return 0
             ;;
         'run'|'rm'|'show'|'push')
@@ -50,7 +55,7 @@ _ollama_complete() {
             # Get commands dynamically for help completion - same as above
             # Include "help" itself since it's valid to do "ollama help help", 
             # but we'll block further completions with the special case handler above
-            local commands=$(ollama -h 2>/dev/null | sed -n '/^Available Commands:/,/^$/p' | grep -v "^Available Commands:" | grep -v "^$" | awk '{print $1}')
+            local commands=$(ollama -h 2>/dev/null | sed -n '/^Available Commands:/,/^$/p' | grep -v -e "^Available Commands:" -e "^$" | awk '{print $1}')
             COMPREPLY=($(compgen -W "$commands" -- "$cur"))
             return 0
             ;;
